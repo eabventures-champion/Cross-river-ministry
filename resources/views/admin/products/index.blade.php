@@ -48,7 +48,7 @@
                             class="absolute right-0 mt-1.5 w-44 bg-white border border-slate-200 rounded-[2px] shadow-lg z-30 py-1"
                         >
                             <a 
-                                href="{{ route('admin.products.export', ['format' => 'csv']) }}" 
+                                href="{{ \Illuminate\Support\Facades\Route::has('admin.products.export') ? route('admin.products.export', ['format' => 'csv']) : url('/admin/products/export?format=csv') }}" 
                                 @click="openExport = false"
                                 class="flex items-center justify-between px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-ink"
                             >
@@ -56,7 +56,7 @@
                                 <span class="text-[0.625rem] font-mono uppercase text-slate-400">.csv</span>
                             </a>
                             <a 
-                                href="{{ route('admin.products.export', ['format' => 'json']) }}" 
+                                href="{{ \Illuminate\Support\Facades\Route::has('admin.products.export') ? route('admin.products.export', ['format' => 'json']) : url('/admin/products/export?format=json') }}" 
                                 @click="openExport = false"
                                 class="flex items-center justify-between px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-ink"
                             >
@@ -372,9 +372,9 @@
                         <div class="flex items-center justify-between gap-2 pt-1">
                             <div class="flex items-center gap-2 text-[0.6875rem] text-slate-500">
                                 <span>Export current:</span>
-                                <a href="{{ route('admin.products.export', ['format' => 'csv']) }}" class="font-semibold text-brand-600 hover:underline">CSV</a>
+                                <a href="{{ \Illuminate\Support\Facades\Route::has('admin.products.export') ? route('admin.products.export', ['format' => 'csv']) : url('/admin/products/export?format=csv') }}" class="font-semibold text-brand-600 hover:underline">CSV</a>
                                 <span class="text-slate-300">|</span>
-                                <a href="{{ route('admin.products.export', ['format' => 'json']) }}" class="font-semibold text-brand-600 hover:underline">JSON</a>
+                                <a href="{{ \Illuminate\Support\Facades\Route::has('admin.products.export') ? route('admin.products.export', ['format' => 'json']) : url('/admin/products/export?format=json') }}" class="font-semibold text-brand-600 hover:underline">JSON</a>
                             </div>
                             <div class="flex items-center gap-2">
                                 <button type="button" @click="showImportModal = false" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-800">
@@ -499,7 +499,7 @@
                                     @if($p->imageUrl())
                                         <button 
                                             type="button"
-                                            @click="openImage('{{ asset($p->imageUrl()) }}', '{{ addslashes($p->name) }}', '{{ $p->sku ?: Product::generateSku($p->name, $p->category?->name, $p->id) }}', '{{ addslashes($p->category->name ?? 'General') }}', '{{ number_format($p->price, 2) }}')"
+                                            @click="openImage('{{ asset($p->imageUrl()) }}', '{{ addslashes($p->name) }}', '{{ $p->sku ?: \App\Models\Product::generateSku($p->name, $p->category?->name, $p->id) }}', '{{ addslashes($p->category->name ?? 'General') }}', '{{ number_format($p->price, 2) }}')"
                                             class="size-11 rounded-[2px] bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center relative group cursor-pointer hover:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all shadow-2xs"
                                             title="Click to view image"
                                         >
@@ -519,7 +519,7 @@
                                         <span class="font-semibold text-ink block truncate max-w-xs sm:max-w-md">{{ $p->name }}</span>
                                         <div class="flex items-center gap-1.5 mt-0.5">
                                             <span class="inline-flex items-center font-mono text-[0.6875rem] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-[2px] border border-brand-200/80">
-                                                {{ $p->sku ?: Product::generateSku($p->name, $p->category?->name, $p->id) }}
+                                                {{ $p->sku ?: \App\Models\Product::generateSku($p->name, $p->category?->name, $p->id) }}
                                             </span>
                                         </div>
                                     </div>
