@@ -277,11 +277,26 @@ class ProductController extends Controller
         ]);
     }
 
-    public function destroyCategory(ProductCategory $category): JsonResponse|RedirectResponse
+    public function destroyCategory(string|int $category): JsonResponse|RedirectResponse
     {
-        $unlinkedCount = $category->products()->count();
-        $name = $category->name;
-        $category->delete();
+        $categoryModel = is_numeric($category)
+            ? ProductCategory::find($category)
+            : ProductCategory::where('slug', $category)->first();
+
+        if (! $categoryModel) {
+            if (request()->wantsJson() || request()->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Category not found.',
+                ], 404);
+            }
+
+            return redirect()->back()->with('error', 'Category not found.');
+        }
+
+        $unlinkedCount = $categoryModel->products()->count();
+        $name = $categoryModel->name;
+        $categoryModel->delete();
 
         if (request()->wantsJson() || request()->ajax()) {
             return response()->json([
