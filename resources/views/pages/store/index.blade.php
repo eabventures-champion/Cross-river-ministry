@@ -142,8 +142,8 @@
 
                 <!-- Products Grid: 2 columns on mobile, configurable 2 or 4 on desktop -->
                 <div 
-                    :class="cols === '2' ? 'grid grid-cols-2 lg:grid-cols-2 gap-3 sm:gap-6 lg:gap-8' : 'grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6 lg:gap-8'"
-                    class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6 lg:gap-8 transition-all duration-300"
+                    class="grid gap-3 sm:gap-6 lg:gap-8 transition-all duration-300"
+                    :class="cols === '2' ? 'grid-cols-2' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4'"
                 >
                     @foreach($products as $product)
                         <div class="card p-2.5 sm:p-4 lg:p-5 flex flex-col justify-between hover:border-brand-500 transition-colors shadow-xs rounded-[2px] bg-white group">
