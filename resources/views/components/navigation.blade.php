@@ -1,6 +1,6 @@
 @php
     $navItems = config('crm.nav', []);
-    $isResourcesActive = request()->routeIs('coaching.*') || request()->routeIs('consulting*') || request()->routeIs('podcasts.*') || request()->routeIs('videos.*');
+    $isResourcesActive = request()->routeIs('coaching.*') || request()->routeIs('consulting*');
 @endphp
 
 <header 
@@ -83,30 +83,6 @@
                                     <div>
                                         <span class="block font-medium">Consulting / Speaking</span>
                                         <span class="text-[0.625rem] text-muted">Workshops & Advisory</span>
-                                    </div>
-                                </a>
-                            </div>
-
-                            <div class="py-1">
-                                <span class="block px-4 py-1 text-[0.6875rem] font-bold uppercase tracking-wider text-slate-400">Media Library</span>
-                                <a href="{{ route('podcasts.index') }}" class="flex items-center gap-2.5 px-4 py-2 text-xs text-slate hover:bg-brand-50 hover:text-brand-500 transition-colors {{ request()->routeIs('podcasts.*') ? 'bg-brand-50 text-brand-500 font-semibold' : '' }}">
-                                    <svg class="size-4 text-purple-600" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
-                                    </svg>
-                                    <div>
-                                        <span class="block font-medium">Podcasts</span>
-                                        <span class="text-[0.625rem] text-muted">Audio teachings & insights</span>
-                                    </div>
-                                </a>
-
-                                <a href="{{ route('videos.index') }}" class="flex items-center gap-2.5 px-4 py-2 text-xs text-slate hover:bg-brand-50 hover:text-brand-500 transition-colors {{ request()->routeIs('videos.*') ? 'bg-brand-50 text-brand-500 font-semibold' : '' }}">
-                                    <svg class="size-4 text-amber-600" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.91 11.672a.375.375 0 010 .656l-5.603 3.113a.375.375 0 01-.557-.328V8.887c0-.286.307-.466.557-.327l5.603 3.112z" />
-                                    </svg>
-                                    <div>
-                                        <span class="block font-medium">Videos</span>
-                                        <span class="text-[0.625rem] text-muted">Video sessions & stream</span>
                                     </div>
                                 </a>
                             </div>
@@ -214,12 +190,6 @@
                             </a>
                             <a href="{{ route('consulting') }}" @click="open = false" class="block py-1.5 text-sm text-slate hover:text-brand-500 {{ request()->routeIs('consulting') ? 'text-brand-500 font-semibold' : '' }}">
                                 Consulting / Speaking
-                            </a>
-                            <a href="{{ route('podcasts.index') }}" @click="open = false" class="block py-1.5 text-sm text-slate hover:text-brand-500 {{ request()->routeIs('podcasts.*') ? 'text-brand-500 font-semibold' : '' }}">
-                                Podcasts
-                            </a>
-                            <a href="{{ route('videos.index') }}" @click="open = false" class="block py-1.5 text-sm text-slate hover:text-brand-500 {{ request()->routeIs('videos.*') ? 'text-brand-500 font-semibold' : '' }}">
-                                Videos
                             </a>
                         </div>
                     </div>
