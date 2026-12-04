@@ -180,6 +180,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // Submissions & Subscribers
         Route::get('/inbox', [AdminInboxController::class, 'index'])->name('inbox.index');
+        Route::delete('/inbox/destroy-all', [AdminInboxController::class, 'destroyAll'])->name('inbox.destroy-all');
         Route::get('/inbox/{submission}', [AdminInboxController::class, 'show'])->name('inbox.show');
         Route::delete('/inbox/{submission}', [AdminInboxController::class, 'destroy'])->name('inbox.destroy');
         Route::get('/subscribers', [AdminInboxController::class, 'subscribers'])->name('subscribers.index');

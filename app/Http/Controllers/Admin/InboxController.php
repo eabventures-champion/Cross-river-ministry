@@ -38,6 +38,36 @@ class InboxController extends Controller
         return redirect()->route('admin.inbox.index')->with('success', 'Submission deleted.');
     }
 
+    public function destroyAll(Request $request): RedirectResponse
+    {
+        $query = ContactSubmission::query();
+        $type = $request->input('type');
+
+        if (in_array($type, ['contact', 'consulting'], true)) {
+            $query->where('type', $type);
+        } else {
+            $type = null;
+        }
+
+        $count = $query->count();
+        if ($count === 0) {
+            return redirect()->route('admin.inbox.index', $type ? ['type' => $type] : [])
+                ->with('info', 'There are no messages to delete.');
+        }
+
+        $query->delete();
+
+        $label = match ($type) {
+            'contact' => 'contact form',
+            'consulting' => 'speaking/consulting',
+            default => '',
+        };
+        $suffix = $label ? "{$label} " : '';
+
+        return redirect()->route('admin.inbox.index', $type ? ['type' => $type] : [])
+            ->with('success', "Successfully deleted all {$count} {$suffix}message(s).");
+    }
+
     public function subscribers(): View
     {
         $subscribers = Subscriber::latest()->paginate(20);
