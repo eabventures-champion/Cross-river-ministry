@@ -166,6 +166,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('videos', AdminVideoController::class);
         Route::resource('testimonials', AdminTestimonialController::class);
         Route::delete('products/destroy-all', [AdminProductController::class, 'destroyAll'])->name('products.destroy-all');
+        Route::get('products/export', [AdminProductController::class, 'export'])->name('products.export');
         Route::post('products/import', [AdminProductController::class, 'import'])->name('products.import');
         Route::get('products/categories/list', [AdminProductController::class, 'categoriesList'])->name('products.categories.list');
         Route::post('products/categories/quick-store', [AdminProductController::class, 'quickStoreCategory'])->name('products.categories.quick-store');

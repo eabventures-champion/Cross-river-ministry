@@ -12,6 +12,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProductController extends Controller
 {
@@ -31,7 +33,11 @@ class ProductController extends Controller
 
         // Category filter
         if ($request->filled('category')) {
-            $query->whereHas('category', fn ($q) => $q->where('slug', $request->get('category')));
+            if ($request->get('category') === 'uncategorized') {
+                $query->whereNull('product_category_id');
+            } else {
+                $query->whereHas('category', fn ($q) => $q->where('slug', $request->get('category')));
+            }
         }
 
         // Inventory status filter
@@ -55,6 +61,7 @@ class ProductController extends Controller
         $outOfStockCount = Product::where('stock', '<=', 0)->count();
         $lowStockProducts = Product::where('stock', '>', 0)->where('stock', '<=', 10)->with('category')->limit(6)->get();
         $categories = ProductCategory::withCount('products')->orderBy('name')->get();
+        $uncategorizedCount = Product::whereNull('product_category_id')->count();
 
         return view('admin.products.index', compact(
             'products',
@@ -66,7 +73,8 @@ class ProductController extends Controller
             'lowStockCount',
             'outOfStockCount',
             'lowStockProducts',
-            'categories'
+            'categories',
+            'uncategorizedCount'
         ));
     }
 
@@ -286,6 +294,94 @@ class ProductController extends Controller
         return redirect()->back()->with('success', "Category '{$name}' deleted successfully.");
     }
 
+    public function export(Request $request): Response|StreamedResponse
+    {
+        $format = strtolower((string) $request->query('format', 'csv'));
+        if (! in_array($format, ['csv', 'json'], true)) {
+            $format = 'csv';
+        }
+
+        $products = Product::with('category')->orderBy('id')->get();
+        $timestamp = now()->format('Y-m-d');
+
+        $rows = $products->map(function (Product $product) {
+            return [
+                'name' => $product->name,
+                'category' => $product->category?->name ?? 'General',
+                'sku' => $product->sku,
+                'price' => (float) $product->price,
+                'compare_at_price' => $product->compare_at_price !== null ? (float) $product->compare_at_price : null,
+                'stock' => (int) $product->stock,
+                'initial_stock' => (int) ($product->initial_stock ?: $product->stock),
+                'low_stock_threshold' => (int) ($product->low_stock_threshold ?: 10),
+                'slug' => $product->slug,
+                'excerpt' => $product->excerpt,
+                'description' => $product->description,
+                'image_url' => $product->image,
+                'is_featured' => (bool) $product->is_featured,
+                'is_active' => (bool) $product->is_active,
+            ];
+        })->values();
+
+        if ($format === 'json') {
+            $filename = "store-products-{$timestamp}.json";
+            $json = json_encode($rows, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+            return response($json, 200, [
+                'Content-Type' => 'application/json; charset=UTF-8',
+                'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+            ]);
+        }
+
+        $filename = "store-products-{$timestamp}.csv";
+        $headers = [
+            'name',
+            'category',
+            'sku',
+            'price',
+            'compare_at_price',
+            'stock',
+            'initial_stock',
+            'low_stock_threshold',
+            'slug',
+            'excerpt',
+            'description',
+            'image_url',
+            'is_featured',
+            'is_active',
+        ];
+
+        return response()->streamDownload(function () use ($rows, $headers) {
+            $handle = fopen('php://output', 'w');
+            // UTF-8 BOM for clean Excel compatibility
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, $headers);
+
+            foreach ($rows as $row) {
+                fputcsv($handle, [
+                    $row['name'],
+                    $row['category'],
+                    $row['sku'],
+                    $row['price'],
+                    $row['compare_at_price'],
+                    $row['stock'],
+                    $row['initial_stock'],
+                    $row['low_stock_threshold'],
+                    $row['slug'],
+                    $row['excerpt'],
+                    $row['description'],
+                    $row['image_url'],
+                    $row['is_featured'] ? 'true' : 'false',
+                    $row['is_active'] ? 'true' : 'false',
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
     public function import(Request $request): RedirectResponse
     {
         $productsData = [];
@@ -301,7 +397,7 @@ class ProductController extends Controller
                 if (($handle = fopen($file->getRealPath(), 'r')) !== false) {
                     $header = fgetcsv($handle);
                     if ($header) {
-                        $header = array_map(fn ($h) => trim(strtolower((string) $h)), $header);
+                        $header = array_map(fn ($h) => trim(strtolower(ltrim((string) $h, "\xEF\xBB\xBF"))), $header);
                         while (($row = fgetcsv($handle)) !== false) {
                             if (count($row) === count($header)) {
                                 $productsData[] = array_combine($header, $row);
@@ -348,29 +444,47 @@ class ProductController extends Controller
 
             $slug = ! empty($item['slug']) ? Str::slug($item['slug']) : Str::slug($item['name']);
 
-            $price = isset($item['price']) ? (float) $item['price'] : 0.00;
-            $stock = isset($item['stock']) ? (int) $item['stock'] : 50;
-            if ($stock <= 0) {
-                $stock = 50;
-            }
+            $price = isset($item['price']) && $item['price'] !== '' ? (float) $item['price'] : 0.00;
+            $compareAtPrice = isset($item['compare_at_price']) && $item['compare_at_price'] !== '' ? (float) $item['compare_at_price'] : null;
+            $stock = isset($item['stock']) && $item['stock'] !== '' ? max(0, (int) $item['stock']) : 50;
+            $initialStock = isset($item['initial_stock']) && $item['initial_stock'] !== '' ? max(0, (int) $item['initial_stock']) : max(50, $stock);
+            $lowStockThreshold = isset($item['low_stock_threshold']) && $item['low_stock_threshold'] !== '' ? max(0, (int) $item['low_stock_threshold']) : 10;
             $image = $item['full_image_url'] ?? $item['image_url'] ?? $item['image'] ?? null;
-            $isActive = isset($item['is_active']) ? filter_var($item['is_active'], FILTER_VALIDATE_BOOLEAN) : true;
+            if ($image === '') {
+                $image = null;
+            }
+            $isActive = isset($item['is_active']) && $item['is_active'] !== '' ? filter_var($item['is_active'], FILTER_VALIDATE_BOOLEAN) : true;
+            $isFeatured = isset($item['is_featured']) && $item['is_featured'] !== '' ? filter_var($item['is_featured'], FILTER_VALIDATE_BOOLEAN) : false;
 
-            $sku = ! empty($item['sku']) ? trim($item['sku']) : Product::generateSku($item['name'], $category->name);
+            $existing = Product::where('slug', $slug)->first();
+            $sku = ! empty($item['sku']) ? trim((string) $item['sku']) : ($existing?->sku ?: Product::generateSku($item['name'], $category->name, $existing?->id));
+
+            $attributes = [
+                'product_category_id' => $category->id,
+                'name' => $item['name'],
+                'sku' => $sku,
+                'price' => $price,
+                'stock' => $stock,
+                'initial_stock' => $initialStock,
+                'low_stock_threshold' => $lowStockThreshold,
+                'image' => $image,
+                'is_active' => $isActive,
+                'is_featured' => $isFeatured,
+            ];
+
+            if (array_key_exists('compare_at_price', $item)) {
+                $attributes['compare_at_price'] = $compareAtPrice;
+            }
+            if (array_key_exists('excerpt', $item)) {
+                $attributes['excerpt'] = $item['excerpt'] !== '' ? $item['excerpt'] : null;
+            }
+            if (array_key_exists('description', $item)) {
+                $attributes['description'] = $item['description'] !== '' ? $item['description'] : null;
+            }
 
             Product::updateOrCreate(
                 ['slug' => $slug],
-                [
-                    'product_category_id' => $category->id,
-                    'name' => $item['name'],
-                    'sku' => $sku,
-                    'price' => $price,
-                    'stock' => $stock,
-                    'initial_stock' => $stock,
-                    'low_stock_threshold' => 10,
-                    'image' => $image,
-                    'is_active' => $isActive,
-                ]
+                $attributes
             );
             $importedCount++;
         }

@@ -7,7 +7,7 @@
                 <p class="text-xs text-slate mt-0.5">Manage books, devotionals, study journals, and ministry merchandise inventory.</p>
             </div>
             <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap sm:flex-nowrap">
-                <!-- Management Utilities (Categories & Import) -->
+                <!-- Management Utilities (Categories, Export & Import) -->
                 <div class="inline-flex items-center rounded-[2px] border border-slate-200 bg-white shadow-2xs divide-x divide-slate-200">
                     <button 
                         type="button" 
@@ -21,16 +21,60 @@
                         </svg>
                         <span>Categories</span>
                     </button>
+                    <div class="relative" x-data="{ openExport: false }" @click.outside="openExport = false">
+                        <button 
+                            type="button" 
+                            @click="openExport = !openExport"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:text-ink hover:bg-slate-50 transition-colors cursor-pointer"
+                            title="Export or download store products as CSV or JSON"
+                        >
+                            <svg class="size-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                            </svg>
+                            <span>Export</span>
+                            <svg class="size-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </button>
+                        <div 
+                            x-show="openExport" 
+                            x-cloak
+                            x-transition:enter="transition ease-out duration-100"
+                            x-transition:enter-start="opacity-0 scale-95"
+                            x-transition:enter-end="opacity-100 scale-100"
+                            x-transition:leave="transition ease-in duration-75"
+                            x-transition:leave-start="opacity-100 scale-100"
+                            x-transition:leave-end="opacity-0 scale-95"
+                            class="absolute right-0 mt-1.5 w-44 bg-white border border-slate-200 rounded-[2px] shadow-lg z-30 py-1"
+                        >
+                            <a 
+                                href="{{ route('admin.products.export', ['format' => 'csv']) }}" 
+                                @click="openExport = false"
+                                class="flex items-center justify-between px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-ink"
+                            >
+                                <span>Download CSV</span>
+                                <span class="text-[0.625rem] font-mono uppercase text-slate-400">.csv</span>
+                            </a>
+                            <a 
+                                href="{{ route('admin.products.export', ['format' => 'json']) }}" 
+                                @click="openExport = false"
+                                class="flex items-center justify-between px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-ink"
+                            >
+                                <span>Download JSON</span>
+                                <span class="text-[0.625rem] font-mono uppercase text-slate-400">.json</span>
+                            </a>
+                        </div>
+                    </div>
                     <button 
                         type="button" 
                         @click="showImportModal = true"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:text-ink hover:bg-slate-50 transition-colors cursor-pointer"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:text-ink hover:bg-slate-50 transition-colors whitespace-nowrap cursor-pointer"
                         title="Import store products from file or hostinger export"
                     >
                         <svg class="size-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
                         </svg>
-                        <span>Import Products</span>
+                        <span>Import</span>
                     </button>
                 </div>
 
@@ -163,50 +207,87 @@
         </div>
 
         <!-- Filter & Search Toolbar -->
-        <div class="bg-white border border-slate-200 rounded-[2px] p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 shadow-xs">
-            <!-- Filter Tabs -->
-            <div class="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
-                <a href="{{ route('admin.products.index', request()->only('q', 'category')) }}" 
-                   class="px-3 py-1.5 text-xs font-semibold rounded-[2px] whitespace-nowrap transition-colors {{ !request('inventory_filter') ? 'bg-brand-500 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-                    All ({{ $totalProducts ?? $products->total() }})
-                </a>
-                <a href="{{ route('admin.products.index', array_merge(request()->only('q', 'category'), ['inventory_filter' => 'in_stock'])) }}" 
-                   class="px-3 py-1.5 text-xs font-semibold rounded-[2px] whitespace-nowrap transition-colors {{ request('inventory_filter') === 'in_stock' ? 'bg-brand-500 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-                    In Stock ({{ max(0, ($totalProducts ?? 0) - ($lowStockCount ?? 0) - ($outOfStockCount ?? 0)) }})
-                </a>
-                <a href="{{ route('admin.products.index', array_merge(request()->only('q', 'category'), ['inventory_filter' => 'low_stock'])) }}" 
-                   class="px-3 py-1.5 text-xs font-semibold rounded-[2px] whitespace-nowrap transition-colors {{ request('inventory_filter') === 'low_stock' ? 'bg-amber-500 text-white' : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200' }}">
-                    ⚠️ Low Stock ({{ $lowStockCount ?? 0 }})
-                </a>
-                <a href="{{ route('admin.products.index', array_merge(request()->only('q', 'category'), ['inventory_filter' => 'out_of_stock'])) }}" 
-                   class="px-3 py-1.5 text-xs font-semibold rounded-[2px] whitespace-nowrap transition-colors {{ request('inventory_filter') === 'out_of_stock' ? 'bg-red-600 text-white' : 'bg-red-50 text-red-700 hover:bg-red-100 border border-red-200' }}">
-                    Out of Stock ({{ $outOfStockCount ?? 0 }})
-                </a>
+        <div class="bg-white border border-slate-200 rounded-[2px] p-4 space-y-3 shadow-xs">
+            <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                <!-- Filter Tabs -->
+                <div class="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
+                    <a href="{{ route('admin.products.index', request()->only('q', 'category')) }}" 
+                       class="px-3 py-1.5 text-xs font-semibold rounded-[2px] whitespace-nowrap transition-colors {{ !request('inventory_filter') ? 'bg-brand-500 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+                        All ({{ $totalProducts ?? $products->total() }})
+                    </a>
+                    <a href="{{ route('admin.products.index', array_merge(request()->only('q', 'category'), ['inventory_filter' => 'in_stock'])) }}" 
+                       class="px-3 py-1.5 text-xs font-semibold rounded-[2px] whitespace-nowrap transition-colors {{ request('inventory_filter') === 'in_stock' ? 'bg-brand-500 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+                        In Stock ({{ max(0, ($totalProducts ?? 0) - ($lowStockCount ?? 0) - ($outOfStockCount ?? 0)) }})
+                    </a>
+                    <a href="{{ route('admin.products.index', array_merge(request()->only('q', 'category'), ['inventory_filter' => 'low_stock'])) }}" 
+                       class="px-3 py-1.5 text-xs font-semibold rounded-[2px] whitespace-nowrap transition-colors {{ request('inventory_filter') === 'low_stock' ? 'bg-amber-500 text-white' : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200' }}">
+                        ⚠️ Low Stock ({{ $lowStockCount ?? 0 }})
+                    </a>
+                    <a href="{{ route('admin.products.index', array_merge(request()->only('q', 'category'), ['inventory_filter' => 'out_of_stock'])) }}" 
+                       class="px-3 py-1.5 text-xs font-semibold rounded-[2px] whitespace-nowrap transition-colors {{ request('inventory_filter') === 'out_of_stock' ? 'bg-red-600 text-white' : 'bg-red-50 text-red-700 hover:bg-red-100 border border-red-200' }}">
+                        Out of Stock ({{ $outOfStockCount ?? 0 }})
+                    </a>
+                </div>
+
+                <!-- Search by Name or SKU -->
+                <form action="{{ route('admin.products.index') }}" method="GET" class="relative w-full md:w-72 shrink-0">
+                    @if(request('inventory_filter'))
+                        <input type="hidden" name="inventory_filter" value="{{ request('inventory_filter') }}">
+                    @endif
+                    @if(request('category'))
+                        <input type="hidden" name="category" value="{{ request('category') }}">
+                    @endif
+                    <div class="relative flex items-center">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                            <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+                            </svg>
+                        </span>
+                        <input 
+                            type="text" 
+                            name="q" 
+                            value="{{ request('q') }}" 
+                            placeholder="Search product name or SKU..." 
+                            class="form-input pl-9 pr-8 py-1.5 text-xs rounded-[2px] border border-slate-300 w-full"
+                        >
+                        @if(request('q'))
+                            <a href="{{ route('admin.products.index', request()->only('inventory_filter', 'category')) }}" class="absolute right-2.5 text-slate-400 hover:text-slate-600 text-xs">×</a>
+                        @endif
+                    </div>
+                </form>
             </div>
 
-            <!-- Search by Name or SKU -->
-            <form action="{{ route('admin.products.index') }}" method="GET" class="relative w-full md:w-72 shrink-0">
-                @if(request('inventory_filter'))
-                    <input type="hidden" name="inventory_filter" value="{{ request('inventory_filter') }}">
-                @endif
-                <div class="relative flex items-center">
-                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                        <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
-                        </svg>
-                    </span>
-                    <input 
-                        type="text" 
-                        name="q" 
-                        value="{{ request('q') }}" 
-                        placeholder="Search product name or SKU..." 
-                        class="form-input pl-9 pr-8 py-1.5 text-xs rounded-[2px] border border-slate-300 w-full"
-                    >
-                    @if(request('q'))
-                        <a href="{{ route('admin.products.index', request()->only('inventory_filter')) }}" class="absolute right-2.5 text-slate-400 hover:text-slate-600 text-xs">×</a>
+            <!-- Category Item Counts & Filter Pills -->
+            @if($categories->isNotEmpty() || ($uncategorizedCount ?? 0) > 0)
+                <div class="pt-3 border-t border-slate-100 flex items-center gap-2 flex-wrap">
+                    <span class="text-[0.6875rem] font-bold uppercase tracking-wider text-slate-400 mr-1">Categories:</span>
+                    <a href="{{ route('admin.products.index', request()->only('q', 'inventory_filter')) }}"
+                       class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-[2px] border transition-colors {{ !request('category') ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-ink' }}">
+                        <span>All</span>
+                        <span class="px-1.5 py-0.2 rounded-[2px] text-[0.6875rem] font-bold {{ !request('category') ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600' }}">
+                            {{ number_format($totalProducts ?? 0) }}
+                        </span>
+                    </a>
+                    @foreach($categories as $cat)
+                        <a href="{{ route('admin.products.index', array_merge(request()->only('q', 'inventory_filter'), ['category' => $cat->slug])) }}"
+                           class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-[2px] border transition-colors {{ request('category') === $cat->slug ? 'bg-brand-500 text-white border-brand-500' : 'bg-white text-slate-700 border-slate-200 hover:bg-brand-50/60 hover:border-brand-200 hover:text-brand-800' }}">
+                            <span>{{ $cat->name }}</span>
+                            <span class="px-1.5 py-0.2 rounded-[2px] text-[0.6875rem] font-bold {{ request('category') === $cat->slug ? 'bg-white/20 text-white' : 'bg-brand-50 text-brand-700' }}">
+                                {{ number_format($cat->products_count) }}
+                            </span>
+                        </a>
+                    @endforeach
+                    @if(($uncategorizedCount ?? 0) > 0)
+                        <a href="{{ route('admin.products.index', array_merge(request()->only('q', 'inventory_filter'), ['category' => 'uncategorized'])) }}"
+                           class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-[2px] border transition-colors {{ request('category') === 'uncategorized' ? 'bg-slate-700 text-white border-slate-700' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50' }}">
+                            <span>Uncategorized</span>
+                            <span class="px-1.5 py-0.2 rounded-[2px] text-[0.6875rem] font-bold {{ request('category') === 'uncategorized' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600' }}">
+                                {{ number_format($uncategorizedCount) }}
+                            </span>
+                        </a>
                     @endif
                 </div>
-            </form>
+            @endif
         </div>
 
         <!-- Import Products Modal -->
@@ -288,13 +369,21 @@
                                 class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3.5 file:rounded-[2px] file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 border border-slate-200 rounded-[2px]"
                             >
                         </div>
-                        <div class="flex items-center justify-end gap-2 pt-1">
-                            <button type="button" @click="showImportModal = false" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-800">
-                                Cancel
-                            </button>
-                            <button type="submit" class="btn btn-secondary btn-sm py-1.5 text-xs">
-                                Upload & Import
-                            </button>
+                        <div class="flex items-center justify-between gap-2 pt-1">
+                            <div class="flex items-center gap-2 text-[0.6875rem] text-slate-500">
+                                <span>Export current:</span>
+                                <a href="{{ route('admin.products.export', ['format' => 'csv']) }}" class="font-semibold text-brand-600 hover:underline">CSV</a>
+                                <span class="text-slate-300">|</span>
+                                <a href="{{ route('admin.products.export', ['format' => 'json']) }}" class="font-semibold text-brand-600 hover:underline">JSON</a>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" @click="showImportModal = false" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-800">
+                                    Cancel
+                                </button>
+                                <button type="submit" class="btn btn-secondary btn-sm py-1.5 text-xs">
+                                    Upload & Import
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>
